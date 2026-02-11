@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모두의주차장 웹 전략 분석 대시보드</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f1729;
+            --bg-card: #1a2332;
+            --bg-card-hover: #222d3f;
+            --text-primary: #e8e8e8;
+            --text-secondary: #a8b2c0;
+            --text-muted: #6b7787;
+            --accent-gold: #d4a843;
+            --accent-gold-dark: #b8923a;
+            --border: #2d3748;
+            --critical: #ef4444;
+            --high: #f59e0b;
+            --medium: #10b981;
+            --low: #3b82f6;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 32px 24px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            margin-bottom: 8px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .nav-menu {
+            padding: 16px 0;
+        }
+
+        .nav-item {
+            display: block;
+            padding: 12px 24px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+            font-size: 15px;
+        }
+
+        .nav-item:hover {
+            background: var(--bg-card-hover);
+            color: var(--text-primary);
+            border-left-color: var(--accent-gold);
+        }
+
+        .nav-item.active {
+            background: var(--bg-card-hover);
+            color: var(--accent-gold);
+            border-left-color: var(--accent-gold);
+            font-weight: 600;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            flex: 1;
+            padding: 40px;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #1a2332 0%, #0f1729 100%);
+            border: 2px solid var(--accent-gold);
+            border-radius: 16px;
+            padding: 48px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(212, 168, 67, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-date {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .hero-title {
+            font-size: 36px;
+            font-weight: 800;
+            line-height: 1.3;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+        }
+
+        .hero-highlight {
+            color: var(--accent-gold);
+            font-size: 42px;
+        }
+
+        .hero-subtitle {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .hero-stat {
+            background: rgba(212, 168, 67, 0.1);
+            border: 1px solid rgba(212, 168, 67, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .hero-stat-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .hero-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--accent-gold);
+        }
+
+        /* Logic Chain Cards */
+        .logic-chain {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            position: relative;
+            margin-bottom: 32px;
+        }
+
+        .logic-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-card-hover) 100%);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 20px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .logic-card:hover {
+            border-color: var(--accent-gold);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(212, 168, 67, 0.2);
+        }
+
+        .logic-card::after {
+            content: '→';
+            position: absolute;
+            right: -28px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 32px;
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        .logic-card:last-child::after {
+            display: none;
+        }
+
+        .logic-card-result {
+            background: linear-gradient(135deg, rgba(212, 168, 67, 0.08), rgba(212, 168, 67, 0.04));
+            border-color: var(--accent-gold);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logic-card-result .result-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--accent-gold);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        .logic-card-result .result-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .logic-number {
+            display: inline-block;
+            padding: 4px 14px;
+            background: rgba(212, 168, 67, 0.15);
+            border: 1px solid rgba(212, 168, 67, 0.3);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-gold);
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .logic-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+            letter-spacing: 0.3px;
+        }
+
+        .logic-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .logic-subtitle strong {
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        /* GEO KPI Cards */
+        .geo-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .geo-kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .geo-kpi-card:hover {
+            border-color: var(--accent-gold);
+            transform: translateY(-2px);
+        }
+
+        .geo-kpi-number {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--accent-gold);
+            margin-bottom: 8px;
+        }
+
+        .geo-kpi-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .geo-kpi-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .geo-kpi-source {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            padding: 20px 24px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+            transition: all 0.2s;
+        }
+
+        .section-header:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent-gold);
+        }
+
+        .section-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .section-toggle {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            transition: transform 0.3s;
+        }
+
+        .section-header.collapsed .section-toggle {
+            transform: rotate(180deg);
+        }
+
+        .section-content {
+            display: grid;
+            gap: 24px;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .section-content.collapsed {
+            max-height: 0;
+            margin: 0;
+        }
+
+        /* Card */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .kpi-subvalue {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .kpi-gap {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 12px;
+            background: var(--critical);
+            color: white;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: rgba(212, 168, 67, 0.1);
+            color: var(--accent-gold);
+            font-weight: 600;
+            padding: 12px;
+            text-align: left;
+            border-bottom: 2px solid var(--accent-gold);
+            font-size: 14px;
+        }
+
+        .data-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        .data-table tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-critical {
+            background: var(--critical);
+            color: white;
+        }
+
+        .badge-high {
+            background: var(--high);
+            color: white;
+        }
+
+        .badge-medium {
+            background: var(--medium);
+            color: white;
+        }
+
+        .badge-low {
+            background: var(--low);
+            color: white;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 40px;
+            margin-bottom: 24px;
+        }
+
+        .timeline-marker {
+            position: absolute;
+            left: 0;
+            top: 4px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-gold);
+            border: 3px solid var(--bg-primary);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 20px;
+            bottom: -24px;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item:last-child::before {
+            display: none;
+        }
+
+        .timeline-date {
+            font-size: 13px;
+            color: var(--accent-gold);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .timeline-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .timeline-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 16px;
+        }
+
+        .chart-container-small {
+            height: 300px;
+        }
+
+        /* Two Column Layout */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        /* Three Column Layout */
+        .three-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        /* Annotation Blocks */
+        .annotation {
+            margin-top: 16px;
+            background: rgba(212, 168, 67, 0.05);
+            border-left: 3px solid var(--accent-gold);
+            border-radius: 0 8px 8px 0;
+            overflow: hidden;
+        }
+
+        .annotation summary {
+            padding: 12px 16px;
+            color: var(--accent-gold);
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+
+        .annotation summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .annotation summary::before {
+            content: '▶';
+            font-size: 10px;
+            transition: transform 0.2s;
+        }
+
+        .annotation[open] summary::before {
+            transform: rotate(90deg);
+        }
+
+        .annotation-content {
+            padding: 0 16px 16px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .annotation-content p {
+            margin-bottom: 8px;
+        }
+
+        .annotation-content ul, .annotation-content ol {
+            margin-left: 20px;
+            margin-bottom: 8px;
+        }
+
+        .annotation-content li {
+            margin-bottom: 4px;
+        }
+
+        .annotation-content strong {
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 60px;
+            padding: 32px;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .footer-title {
+            font-weight: 600;
+            color: var(--accent-gold);
+            margin-bottom: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 20px;
+            }
+
+            .hero {
+                padding: 32px 24px;
+            }
+
+            .hero-title {
+                font-size: 28px;
+            }
+
+            .two-col, .three-col, .logic-chain {
+                grid-template-columns: 1fr;
+            }
+
+            .logic-card::after {
+                content: '↓';
+                right: auto;
+                left: 50%;
+                transform: translateX(-50%);
+                top: auto;
+                bottom: -32px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .hero-title {
+                font-size: 24px;
+            }
+
+            .hero-highlight {
+                font-size: 28px;
+            }
+
+            .kpi-grid, .geo-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .section-header {
+                cursor: default;
+            }
+
+            .section-toggle {
+                display: none;
+            }
+
+            .section-content {
+                max-height: none !important;
+            }
+
+            .card {
+                break-inside: avoid;
+            }
+
+            .annotation {
+                border-left-color: #999;
+            }
+
+            .annotation-content {
+                display: block !important;
+            }
+        }
+
+        /* Score Bar */
+        .score-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: var(--accent-gold);
+            transition: width 0.5s ease;
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 101;
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1024px) {
+            .mobile-menu-toggle {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-menu-toggle" onclick="toggleSidebar()">☰ 메뉴</button>
+
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">웹 전략 분석</div>
+                <div class="sidebar-subtitle">모두의주차장</div>
+            </div>
+            <div class="nav-menu">
+                <a href="#summary" class="nav-item">Executive Summary</a>
+                <a href="#why-this-strategy" class="nav-item">왜 이 전략인가</a>
+                <a href="#diagnosis" class="nav-item">현황 진단</a>
+                <a href="#strategy" class="nav-item">전략 프레임</a>
+                <a href="#priority" class="nav-item">실행 우선순위</a>
+                <a href="#roi" class="nav-item">리소스 배분 & 수익</a>
+                <a href="#kpi" class="nav-item">KPI 추적</a>
+                <a href="#killswitch" class="nav-item">Kill Switch</a>
+                <a href="#competition" class="nav-item">경쟁사 포지셔닝</a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Hero Section -->
+            <section id="summary" class="hero">
+                <div class="hero-date">분석일: 2026-02-11</div>
+                <h1 class="hero-title">
+                    앱 판매 상품의 <span class="hero-highlight">84%</span>를 이미 웹에서 판매하고 있지만<br>
+                    전환율은 앱의 <span class="hero-highlight">1/18</span> — 이 격차가 곧 기회의 크기다
+                </h1>
+                <p class="hero-subtitle">
+                    활성 주차권 기준 84% 커버리지 (정기권 16% 제외)<br>
+                    웹구매를 활성화하고, 밸브도 더 열어주자.<br>
+                    기존 인력 재배분만으로 실행 가능 (실제 추가 비용 ~500만원)
+                </p>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <div class="hero-stat-label">리소스 재배분</div>
+                        <div class="hero-stat-value">6,800만원*</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-label">연 수익</div>
+                        <div class="hero-stat-value">14.7억원</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-label">기대 수익 배수</div>
+                        <div class="hero-stat-value">21.6배</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-label">실행 기간</div>
+                        <div class="hero-stat-value">6개월</div>
+                    </div>
+                </div>
+            </section>
+
+            <details class="annotation">
+                <summary>📋 투자 산출 기준 상세</summary>
+                <div class="annotation-content">
+                    <p><strong>6,800만원은 실제 추가 지출이 아닌 기존 인력 재배분 비용입니다.</strong></p>
+                    <ul>
+                        <li>산출 방식: 프론트엔드 800만/월, 백엔드 900만/월, QA 600만/월 × person-week 환산</li>
+                        <li>Phase 1 (Q1): 2,400만원 = Airbridge(400) + 제휴정기(800) + 구매자식별(600) + 퍼널(600)</li>
+                        <li>Phase 2 (Q2): 4,400만원 = 스마트배너(1,600) + 랜딩페이지(1,200) + 구조화데이터(1,600)</li>
+                        <li><strong>실제 추가 비용</strong>: Branch SDK 라이선스 ~500만원/년만 외부 지출</li>
+                        <li>기존 인력의 업무 우선순위 조정이므로, '투자'보다 '리소스 배분'이 정확한 표현</li>
+                    </ul>
+                </div>
+            </details>
+
+            <!-- Why This Strategy Section -->
+            <section id="why-this-strategy" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">왜 이 전략인가</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <!-- Logic Chain Cards -->
+                    <div class="card">
+                        <h3 class="card-title">웹구매를 활성화하고, 밸브도 더 열어주자</h3>
+                        <div class="logic-chain">
+                            <div class="logic-card">
+                                <div class="logic-number">현황</div>
+                                <div class="logic-title">커버리지 vs 전환율</div>
+                                <div class="logic-subtitle">앱 판매 상품의 84%를 이미 웹에서 판매하고 있지만</div>
+                                <div class="logic-subtitle">전환율은 앱의 1/18 — <strong>UX/퍼널의 문제</strong></div>
+                            </div>
+                            <div class="logic-card">
+                                <div class="logic-number">개선 1</div>
+                                <div class="logic-title">웹구매 활성화</div>
+                                <div class="logic-subtitle">웹에서 할인쿠폰 즉시 적용, 구매가능 FAB 버튼 UX 개선</div>
+                                <div class="logic-subtitle">정기권 랜딩 문제 해결 등 → <strong>빠르게 개선 가능</strong></div>
+                            </div>
+                            <div class="logic-card">
+                                <div class="logic-number">개선 2</div>
+                                <div class="logic-title">밸브 더 열어주기</div>
+                                <div class="logic-subtitle">정기권은 상품수 16%이지만 수요·객단가·리텐션 압도적</div>
+                                <div class="logic-subtitle">FE 구현 완료, <strong>BE 초기 투자만으로 확장 가능</strong></div>
+                            </div>
+                            <div class="logic-card logic-card-result">
+                                <div class="result-value">전환율 상승<br>+ 거래액 확대</div>
+                                <div class="result-desc">웹구매 활성화와 정기권 밸브 확장이 만나 복합 효과 창출</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>논리 검증: 이 전략이 맞으려면 무엇이 참이어야 하는가? (Lafley 역방향 검증)</summary>
+                        <div class="annotation-content">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>조건</th>
+                                        <th>검증</th>
+                                        <th>근거</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>웹에서 팔 수 있는 상품이 충분한가</td>
+                                        <td style="color:var(--success);font-weight:bold;">참</td>
+                                        <td>활성 주차권 기준 84% 커버리지 (정기권 16% 제외)</td>
+                                    </tr>
+                                    <tr>
+                                        <td>전환율 격차가 상품 문제가 아닌 UX 문제인가</td>
+                                        <td style="color:var(--success);font-weight:bold;">참</td>
+                                        <td>동일 상품/가격/재고에서 15~18배 차이</td>
+                                    </tr>
+                                    <tr>
+                                        <td>UX 개선으로 전환율이 실제 올라가는가</td>
+                                        <td style="color:var(--success);font-weight:bold;">높은 확신</td>
+                                        <td>업계 사례: Booking.com 2%→5%, SpotHero 30% 개선</td>
+                                    </tr>
+                                    <tr>
+                                        <td>기존 인력 재배분으로 실행 가능한가</td>
+                                        <td style="color:var(--success);font-weight:bold;">참</td>
+                                        <td>백엔드 완성, 프론트엔드 작업만 필요</td>
+                                    </tr>
+                                    <tr>
+                                        <td>트래픽이 충분한가</td>
+                                        <td style="color:var(--high);font-weight:bold;">조건부 참</td>
+                                        <td>실질 35K/주. 전환율 개선 후 SEO/마케팅으로 2단계 확장</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p style="margin-top:12px;"><strong>결론</strong>: 방향(direction)은 데이터로 확인됨. 남은 불확실성은 "얼마나 빨리, 얼마나 많이 개선되느냐"의 정도(degree) 문제뿐.</p>
+                        </div>
+                    </details>
+
+                    <details class="annotation">
+                        <summary>📊 커버리지 수치 근거 — 활성 주차권 기준 (2026-02-08)</summary>
+                        <div class="annotation-content">
+                            <p><strong>84% 커버리지의 산출 근거:</strong></p>
+                            <p>전체 활성화(판매중) 주차권 <strong>15,501개</strong> 중 정기권을 제외한 <strong>13,030개(84.1%)</strong>가 웹에서 판매 가능한 상품입니다.</p>
+                            <table class="data-table" style="margin-top:12px;">
+                                <thead>
+                                    <tr>
+                                        <th>구분</th>
+                                        <th>활성 주차권 수</th>
+                                        <th>비율</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>정기권 제외 (웹 판매 가능)</td><td>13,030개</td><td style="color:var(--accent-gold);font-weight:bold;">84.1%</td></tr>
+                                    <tr><td>정기권 (현재 웹 미판매)</td><td>2,471개</td><td>15.9%</td></tr>
+                                    <tr style="font-weight:bold;background:rgba(212,168,67,0.1);"><td>전체 활성 주차권</td><td>15,501개</td><td>100%</td></tr>
+                                </tbody>
+                            </table>
+                            <p style="margin-top:12px;"><strong>전략적 시사점:</strong></p>
+                            <ul>
+                                <li>84% 커버리지에서 <strong>전환율만 개선해도 연 5~11억 매출 기회</strong></li>
+                                <li>정기권 웹 판매 추가 시 → 커버리지 100%로 확장, 수요·객단가·리텐션 면에서 압도적 효과</li>
+                                <li>정기권은 상품수 16%이지만 객단가(~13만원)가 일반권의 24배 — 밸브를 열면 거래액 급증</li>
+                            </ul>
+                        </div>
+                    </details>
+
+                    <!-- GEO External Factors -->
+                    <div class="card" style="margin-top:24px;">
+                        <h3 class="card-title">왜 지금 GEO를 준비해야 하는가 — 외부 환경</h3>
+                        <div class="geo-kpi-grid">
+                            <div class="geo-kpi-card">
+                                <div class="geo-kpi-number">69%</div>
+                                <div class="geo-kpi-label">제로클릭</div>
+                                <div class="geo-kpi-desc">전통 SEO로 1위 해도 클릭이 오지 않는다</div>
+                                <div class="geo-kpi-source">Similarweb 2025</div>
+                            </div>
+                            <div class="geo-kpi-card">
+                                <div class="geo-kpi-number">9~23배</div>
+                                <div class="geo-kpi-label">AI 트래픽 전환</div>
+                                <div class="geo-kpi-desc">양은 적지만 질은 압도적으로 높다</div>
+                                <div class="geo-kpi-source">Microsoft Clarity + Ahrefs</div>
+                            </div>
+                            <div class="geo-kpi-card">
+                                <div class="geo-kpi-number">74%</div>
+                                <div class="geo-kpi-label">한국 AI 이용률</div>
+                                <div class="geo-kpi-desc">ChatGPT 54.5%, 네이버/카카오/SKT 모두 AI 전환 중</div>
+                                <div class="geo-kpi-source">오픈서베이 2025.12</div>
+                            </div>
+                            <div class="geo-kpi-card">
+                                <div class="geo-kpi-number">18개월</div>
+                                <div class="geo-kpi-label">선점 후 진입비용 10배</div>
+                                <div class="geo-kpi-desc">마케터 77%가 아직 미투자 = 기회의 창</div>
+                                <div class="geo-kpi-source">Codedesign 2026</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🤖 GEO 외부 요인 상세 데이터</summary>
+                        <div class="annotation-content">
+                            <p><strong>1. 검색 시장 구조 변화</strong></p>
+                            <ul>
+                                <li>AI Overview 있는 쿼리의 오가닉 CTR: -61% 하락 (1.76% → 0.61%) — Seer Interactive 2025.09</li>
+                                <li>제로클릭 검색: 56% → 69% (1년간 +13%p) — Similarweb 2025</li>
+                                <li>HubSpot(SEO 교과서 기업): 월 2,400만 → 600만 방문, -75% 트래픽 하락 — AI Overview 영향</li>
+                                <li>반대로, AI Overview에 인용된 브랜드: 오가닉 클릭 +35%, 유료 클릭 +91% — "인용되느냐 안 되느냐"가 생사의 기로</li>
+                            </ul>
+
+                            <p><strong>2. AI 에이전트 커머스 — AI가 직접 예약·결제하는 시대</strong></p>
+                            <ul>
+                                <li>OpenAI ACP (Agentic Commerce Protocol): Stripe 공동 개발, ChatGPT 내 직접 구매 — 2025 출시</li>
+                                <li>Google UCP (Universal Commerce Protocol): Shopify, Walmart, Visa, Mastercard 등 20개+ 파트너 — 2026.01 NRF 발표</li>
+                                <li>Mastercard Agent Pay: Microsoft Copilot + OpenAI 통합 결제 — 2026.01</li>
+                                <li>모두의주차장 함의: ACP/UCP 프로토콜에 연동되지 않으면 AI 추천 목록에서 제외</li>
+                            </ul>
+
+                            <p><strong>3. 한국 시장 — 글로벌보다 빠른 전환</strong></p>
+                            <ul>
+                                <li>네이버: 통합검색 AI 브리핑 적용 쿼리 20%+</li>
+                                <li>카카오: 카나나 검색 2026 Q1 출시, 카톡 내 선제적 AI 추천</li>
+                                <li>SKT: 에이닷 MAU 245만 → 1,000만 목표, 8개 LLM 통합</li>
+                                <li>사용자 행동: "답을 못 얻으면 다른 AI로 이동" (네이버/구글로 돌아가지 않음)</li>
+                            </ul>
+
+                            <p><strong>4. 유사 산업 경고 — Mews 2026 보고서</strong></p>
+                            <p><em>"2035년까지 대부분의 호텔 발견과 예약이 단일 AI 대화에서 이루어질 것. 2026년을 계획 연도로 낭비하는 호텔은 뒤처질 것이고, 데이터와 콘텐츠를 정리하는 호텔이 AI가 비즈니스를 보내는 곳이 될 것."</em></p>
+
+                            <p><strong>5. 선점의 자기강화 루프</strong></p>
+                            <p>구조화된 콘텐츠 제공 → AI가 인용·추천 → 트래픽/리뷰 증가 → AI 신뢰도 상승 → 더 많이 인용 (복리 효과). 지금 시작하면 18개월 후 경쟁사 진입 비용이 10배 증가하는 구조적 해자가 형성됩니다.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Section 1: 현황 진단 -->
+            <section id="diagnosis" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">1. 현황 진단 (Phase 1)</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <!-- KPI Cards -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-label">주간 활성 사용자</div>
+                            <div class="kpi-value">110K</div>
+                            <div class="kpi-subvalue">WUV (Web)</div>
+                            <div class="kpi-gap">App 대비 29%</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">주간 거래건</div>
+                            <div class="kpi-value">2,000건</div>
+                            <div class="kpi-subvalue">Web</div>
+                            <div class="kpi-gap">App 대비 1.5%</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">주간 매출</div>
+                            <div class="kpi-value">11M원</div>
+                            <div class="kpi-subvalue">Web</div>
+                            <div class="kpi-gap">App 대비 1.2%</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-label">전환율</div>
+                            <div class="kpi-value">~2.0%</div>
+                            <div class="kpi-subvalue">Web</div>
+                            <div class="kpi-gap">App 대비 16배 격차</div>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>📊 지표 해석 가이드</summary>
+                        <div class="annotation-content">
+                            <p><strong>실질 트래픽 보정</strong>: 공식 WUV 110K 중 OpenAPI(네이버지도 등 외부 파트너 임베드)가 68%를 차지. 구매 의도가 있는 실질 방문자는 ~35K/주로 추정됩니다.</p>
+                            <p><strong>전환율 격차 원인</strong>: 앱은 로그인 상태에서 결제까지 3~4단계, 웹은 비로그인 상태에서 10단계 퍼널 → 구조적 격차</p>
+                        </div>
+                    </details>
+
+                    <!-- Traffic Source Chart -->
+                    <div class="card">
+                        <h3 class="card-title">트래픽 소스 분석</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="trafficSourceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Web BM Comparison -->
+                    <div class="card">
+                        <h3 class="card-title">Web vs App BM 구성</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="bmComparisonChart"></canvas>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>💰 BM 구성 & 제휴정기 중요성</summary>
+                        <div class="annotation-content">
+                            <p><strong>데이터 기준</strong>: 2026년 W6(2/3~2/9) 1주간 기준, BigQuery 매출 테이블 조회</p>
+                            <p><strong>제휴정기(월정기권)가 중요한 이유:</strong></p>
+                            <ul>
+                                <li>활성 주차권의 16% (2,471개)에 불과하지만</li>
+                                <li>ASP가 ~132,000원으로 다른 BM의 10~35배</li>
+                                <li>수요·객단가·리텐션 모두 나머지 상품 대비 압도적</li>
+                                <li>현재 웹에서 유일하게 판매되지 않는 상품 = 가장 큰 제품 갭</li>
+                            </ul>
+                            <p><strong>상품 구색 비교</strong>:</p>
+                            <table class="data-table" style="margin-top:8px;">
+                                <tr><th>상품</th><th>App</th><th>Web</th><th>ASP</th></tr>
+                                <tr><td>제휴일반(시간권)</td><td>✅</td><td>✅</td><td>~10,000원</td></tr>
+                                <tr><td>공유공공</td><td>✅</td><td>✅</td><td>~3,700원</td></tr>
+                                <tr><td>공유민간</td><td>✅</td><td>✅</td><td>~5,000원</td></tr>
+                                <tr><td style="color:var(--critical);font-weight:bold;">제휴정기(월정기권)</td><td>✅</td><td style="color:var(--critical);font-weight:bold;">❌ 미판매</td><td style="color:var(--accent-gold);font-weight:bold;">~132,000원</td></tr>
+                            </table>
+                        </div>
+                    </details>
+
+                    <!-- Payment Funnel -->
+                    <div class="card">
+                        <h3 class="card-title">결제 퍼널 분석</h3>
+                        <div class="chart-container">
+                            <canvas id="funnelChart"></canvas>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🔍 결제 퍼널 상세 분석</summary>
+                        <div class="annotation-content">
+                            <p><strong>데이터</strong>: GA4 이벤트 4주 합산 (W3~W6)</p>
+                            <p><strong>핵심 병목 2곳</strong>:</p>
+                            <ol>
+                                <li><strong>주차장상세 → payment_start</strong>: 85.7% → 9.7% (88.7% 이탈) - 사용자가 주차장 정보를 보고 결제 의향 없이 이탈</li>
+                                <li><strong>payment_start → 주차상품상세</strong>: 46,744 → 14,366 (69.3% 이탈) - 결제 시작 후 상품 선택 단계에서 대량 이탈</li>
+                            </ol>
+                            <p>참고: payment_start 이후 단계(차량번호→휴대번호→결제수단→완료)는 이탈률이 비교적 낮아 후반 퍼널은 건강한 상태</p>
+                        </div>
+                    </details>
+
+                    <!-- Critical Issues -->
+                    <div class="card">
+                        <h3 class="card-title">핵심 문제 (8개)</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">#</th>
+                                    <th>문제</th>
+                                    <th style="width: 120px;">심각도</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1</td>
+                                    <td>트래픽 29% vs 매출 1.2% (전환율 16~18배 격차)</td>
+                                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                                </tr>
+                                <tr>
+                                    <td>2</td>
+                                    <td>웹 구매자 식별 불가 (5개 시스템 계정)</td>
+                                    <td><span class="badge badge-critical">CRITICAL</span></td>
+                                </tr>
+                                <tr>
+                                    <td>3</td>
+                                    <td>제휴정기(ASP 13만원) 웹 미판매</td>
+                                    <td><span class="badge badge-high">HIGH</span></td>
+                                </tr>
+                                <tr>
+                                    <td>4</td>
+                                    <td>Airbridge 웹 미트래킹</td>
+                                    <td><span class="badge badge-high">HIGH</span></td>
+                                </tr>
+                                <tr>
+                                    <td>5</td>
+                                    <td>결제 퍼널 병목 (69% 이탈)</td>
+                                    <td><span class="badge badge-high">HIGH</span></td>
+                                </tr>
+                                <tr>
+                                    <td>6</td>
+                                    <td>Web WUV 23% 하락 추세</td>
+                                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                                </tr>
+                                <tr>
+                                    <td>7</td>
+                                    <td>앱 전환 유도 저조 (1.1%)</td>
+                                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                                </tr>
+                                <tr>
+                                    <td>8</td>
+                                    <td>OpenAPI 의존도 68%</td>
+                                    <td><span class="badge badge-medium">MEDIUM</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>📉 WUV 23% 하락 추세 산출 근거</summary>
+                        <div class="annotation-content">
+                            <p><strong>비교 기간</strong>: 2025년 W33~W39 평균 WUV 138K~150K → 2026년 W3~W6 평균 108K~113K</p>
+                            <p>약 6개월간 -23% 감소. 다만 이는 계절적 요인(겨울 주차 수요 감소)과 구조적 요인(검색 트렌드 변화)이 혼재되어 있어, 반드시 연간 추이로 재검증 필요.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Section 2: 전략 프레임 -->
+            <section id="strategy" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">2. 전략 프레임 (Phase 2)</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <!-- Strategy Options -->
+                    <div class="card">
+                        <h3 class="card-title">옵션 비교 분석</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>기준 (가중치)</th>
+                                    <th>A: 독립채널</th>
+                                    <th>B: 앱유입</th>
+                                    <th style="background: rgba(212, 168, 67, 0.2);">C: 하이브리드 (권고)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>전략정합성 (30%)</td>
+                                    <td>2/5</td>
+                                    <td>4/5</td>
+                                    <td><strong>5/5</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>실행가능성 (25%)</td>
+                                    <td>2/5</td>
+                                    <td>4/5</td>
+                                    <td><strong>4/5</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>단기임팩트 (20%)</td>
+                                    <td>3/5</td>
+                                    <td>3/5</td>
+                                    <td><strong>4/5</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>중장기가치 (15%)</td>
+                                    <td>3/5</td>
+                                    <td>1/5</td>
+                                    <td><strong>5/5</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>리스크 (10%)</td>
+                                    <td>2/5</td>
+                                    <td>4/5</td>
+                                    <td><strong>4/5</strong></td>
+                                </tr>
+                                <tr style="background: rgba(212, 168, 67, 0.1);">
+                                    <td><strong>가중 총점</strong></td>
+                                    <td>2.55</td>
+                                    <td>3.25</td>
+                                    <td><strong style="color: var(--accent-gold); font-size: 18px;">4.45</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="card">
+                        <h3 class="card-title">시간축별 웹 역할 진화</h3>
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-date">2026 H1</div>
+                                <div class="timeline-title">매출 Quick Win</div>
+                                <div class="timeline-desc">제휴정기 웹 판매 + 퍼널 최적화 → +5.2~7.8억 직접 매출</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-date">2026 H2</div>
+                                <div class="timeline-title">앱 유입 + SEO/GEO 기반 구축</div>
+                                <div class="timeline-desc">스마트배너 + 구조화 데이터 → +4.5~8.5억 간접 기여</div>
+                            </div>
+                            <div class="timeline-item">
+                                <div class="timeline-marker"></div>
+                                <div class="timeline-date">2027~</div>
+                                <div class="timeline-title">AI 시대 고객 획득 채널</div>
+                                <div class="timeline-desc">GEO 최적화 + MCP 연동 → +15~25억 장기 가치</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>📖 전략 용어 해설</summary>
+                        <div class="annotation-content">
+                            <p><strong>스마트배너 (Smart Banner)</strong>: 모바일 웹 상단에 뜨는 "앱에서 열기" 배너. 사파리/크롬 기본 기능이 아닌 Branch.io 같은 SDK를 통해 맞춤 디자인, A/B 테스트, 전환 추적이 가능한 고급 버전을 의미합니다. 업계 평균 전환율 5~15%.</p>
+
+                            <p><strong>디퍼드 딥링크 (Deferred Deep Link)</strong>: 앱이 설치되어 있지 않은 사용자가 "강남역 주차장" 웹 페이지를 보다가 배너를 눌러 앱을 설치하면, 설치 완료 후 앱에서 바로 "강남역 주차장" 페이지가 열리는 기술. 맥락이 유지되어 전환율이 높아집니다.</p>
+
+                            <p><strong>지역별 랜딩페이지 (Programmatic SEO)</strong>: "강남역 주차장", "홍대 주차장" 등 지역×키워드 조합으로 수천 개의 페이지를 자동 생성. SpotHero(미국 주차 앱)는 이 방식으로 오가닉 트래픽 300% 증가를 달성. 23,000개 제휴 주차장 데이터를 활용하면 즉시 적용 가능.</p>
+
+                            <p><strong>구조화 데이터 (Schema.org)</strong>: 검색엔진/AI가 "이 페이지는 주차장 정보입니다. 위치는 강남역, 가격은 시간당 3,000원" 등을 이해할 수 있게 하는 HTML 태그. ParkingFacility, LocalBusiness, Offer 등의 스키마를 적용하면 AI가 정확히 인용할 수 있게 됩니다.</p>
+
+                            <p><strong>FAQ/팩트시트</strong>: "강남역 주차장 요금 비교", "서울 월정기 주차 가이드" 같은 정보성 콘텐츠. AI(ChatGPT, Perplexity)가 사용자 질문에 답할 때 인용하는 소스로 활용됩니다.</p>
+
+                            <p><strong>MCP (Model Context Protocol)</strong>: AI 에이전트가 직접 모두의주차장 데이터에 접근하여 "강남역 근처 빈 주차장 찾아줘"라고 하면 실시간으로 검색·예약까지 가능하게 하는 API 규격.</p>
+
+                            <p><strong>GEO (Generative Engine Optimization)</strong>: 기존 SEO(검색엔진 최적화)의 AI 시대 버전. Google SGE, ChatGPT, Perplexity 등 AI가 답변을 생성할 때 우리 콘텐츠를 인용/추천하도록 최적화하는 전략.</p>
+                        </div>
+                    </details>
+
+                    <!-- SEO to GEO Transition -->
+                    <div class="card">
+                        <h3 class="card-title">SEO → GEO 전환: 트래픽 구성 변화</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="seoGeoChart"></canvas>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🤖 AI 검색 15% 목표 근거 & 타임라인</summary>
+                        <div class="annotation-content">
+                            <p><strong>15%는 목표 수치이며, 아래 근거에 기반합니다:</strong></p>
+                            <ul>
+                                <li>Gartner 예측: 2026년까지 전통 검색 볼륨 25% 감소</li>
+                                <li>BrightEdge: AEO(에이전틱 엔진 최적화)가 이미 오가닉 검색의 33% 차지</li>
+                                <li>AI 레퍼럴 YoY 성장률: +357%</li>
+                                <li>ChatGPT 레퍼럴 전환율: 15.9% (Google Organic 1.76%의 9배)</li>
+                                <li>한국 ChatGPT 이용률: 54.5% (높은 AI 검색 수용도)</li>
+                            </ul>
+                            <p><strong>타임라인 조정</strong>: LLM 기반 시장 파괴 속도를 감안하면 2029년 달성은 보수적 추정. 실제로는 <strong>2027~2028년</strong>에 AI 검색이 전체 트래픽의 10~15%에 도달할 가능성이 높음. 현재 ChatGPT 레퍼럴이 주 65명(0.05%)에서 시작하여 +357%/년 성장 중이라면, 2027 H2에 이미 유의미한 비중에 도달할 수 있음.</p>
+                            <p><strong>AI 트래픽의 숨겨진 가치</strong>: AI에서 유입된 방문자는 전통 검색 대비 전환율이 9~23배 높습니다(Microsoft Clarity: 3x, Ahrefs: 23x, SE Ranking: 9x). 양은 적지만 질적으로 가장 가치 있는 트래픽입니다.</p>
+                            <p style="color:var(--accent-gold);"><strong>핵심</strong>: GEO 준비는 "너무 이르다"가 아니라, LLM의 기존 마켓 파괴 속도를 감안하면 지금이 적기.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Section 3: 실행 우선순위 -->
+            <section id="priority" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">3. 실행 우선순위 (Phase 3)</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <!-- RICE Score -->
+                    <div class="card">
+                        <h3 class="card-title">RICE 스코어 (상위 10개 과제)</h3>
+                        <div class="chart-container">
+                            <canvas id="riceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- ROI Comparison -->
+                    <div class="card">
+                        <h3 class="card-title">ROI 비교</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="roiChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2x2 Matrix -->
+                    <div class="card">
+                        <h3 class="card-title">Effort vs Impact 매트릭스</h3>
+                        <div class="chart-container">
+                            <canvas id="matrixChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Roadmap -->
+                    <div class="card">
+                        <h3 class="card-title">실행 로드맵</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>시기</th>
+                                    <th>과제</th>
+                                    <th>Phase</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Q1 W1~2</td>
+                                    <td>Airbridge 웹 트래킹 구축</td>
+                                    <td><span class="badge badge-critical">Quick Win</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q1 W3~6</td>
+                                    <td>제휴정기 웹 판매 개시</td>
+                                    <td><span class="badge badge-critical">Quick Win</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q1 W5~7</td>
+                                    <td>웹 구매자 식별 체계 구축</td>
+                                    <td><span class="badge badge-critical">Quick Win</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q1 W7~9</td>
+                                    <td>결제 퍼널 최적화</td>
+                                    <td><span class="badge badge-critical">Quick Win</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q2 W10~17</td>
+                                    <td>스마트배너 + 딥링크</td>
+                                    <td><span class="badge badge-high">Build</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q2 W14~19</td>
+                                    <td>지역별 랜딩페이지</td>
+                                    <td><span class="badge badge-high">Build</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q2 W18~25</td>
+                                    <td>구조화 데이터 (Schema.org)</td>
+                                    <td><span class="badge badge-high">Build</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q3 W22~25</td>
+                                    <td>FAQ / 팩트시트</td>
+                                    <td><span class="badge badge-medium">Scale</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Q4 (조건부)</td>
+                                    <td>MCP + GEO 연동</td>
+                                    <td><span class="badge badge-medium">Scale</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: 리소스 배분 & 수익 -->
+            <section id="roi" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">4. 리소스 배분 & 기대 수익</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <!-- Investment Waterfall -->
+                    <div class="card">
+                        <h3 class="card-title">리소스 배분 워터폴</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="investmentChart"></canvas>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>💼 리소스 배분 산출 방식</summary>
+                        <div class="annotation-content">
+                            <p><strong>이 수치는 기존 개발팀의 업무 재배분을 인건비로 환산한 것입니다.</strong></p>
+                            <p>실제 추가 지출은 Branch SDK 라이선스 ~500만원/년뿐이며, 나머지는 모두 현재 팀의 업무 우선순위 조정으로 진행됩니다.</p>
+                            <p><strong>산출 기준</strong>:</p>
+                            <ul>
+                                <li>프론트엔드 개발자: 800만원/월 (person-week 당 200만원)</li>
+                                <li>백엔드 개발자: 900만원/월 (person-week 당 225만원)</li>
+                                <li>QA: 600만원/월 (person-week 당 150만원)</li>
+                            </ul>
+                            <p>예: Airbridge 트래킹(2주) = FE 1명 × 2주(400만) = 400만원 상당의 기존 인력 투입</p>
+                        </div>
+                    </details>
+
+                    <!-- Revenue Waterfall -->
+                    <div class="card">
+                        <h3 class="card-title">수익 워터폴</h3>
+                        <div class="chart-container chart-container-small">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>📈 수익 추정 방법론 & 현실 보정</summary>
+                        <div class="annotation-content">
+                            <p><strong>RICE 기반 낙관적 추정 vs 현실 보정 비교:</strong></p>
+                            <table class="data-table" style="margin-top:8px;">
+                                <tr><th>과제</th><th>낙관적 추정</th><th>현실 보정</th><th>근거</th></tr>
+                                <tr><td>제휴정기 웹 판매</td><td>4.0억</td><td style="color:var(--high);">0.24~0.44억</td><td>월정기권은 신뢰 기반 상품, 웹 수요 미검증</td></tr>
+                                <tr><td>스마트배너(간접)</td><td>4.5억</td><td>2.0~3.0억</td><td>업계 평균 전환율 적용</td></tr>
+                                <tr><td>지역별 랜딩</td><td>2.1억</td><td>1.0~1.5억</td><td>SEO 효과 시차 감안</td></tr>
+                                <tr><td>결제 퍼널</td><td>1.6억</td><td>0.8~1.2억</td><td>전환율 개선 한계</td></tr>
+                                <tr><td>구조화 데이터</td><td>1.5억</td><td>0.5~1.0억</td><td>간접 효과, 측정 어려움</td></tr>
+                                <tr><td>구매자 식별</td><td>1.0억</td><td>0.5~0.8억</td><td>인프라 성격</td></tr>
+                                <tr style="background:rgba(212,168,67,0.1);"><td><strong>합계</strong></td><td><strong>14.7억</strong></td><td style="color:var(--accent-gold);"><strong>5.0~8.0억</strong></td><td>성공확률 가중</td></tr>
+                            </table>
+                            <p style="margin-top:12px;"><strong>Frieren 자문 요약</strong>: ROI 2,059%는 성공확률 가중 시 800~1,200%, 기회비용(앱 개발 지연) 포함 시 300~700%로 현실 보정됨. 특히 RICE의 Reach(110K)는 OpenAPI 제외 시 실질 35K.</p>
+                        </div>
+                    </details>
+
+                    <!-- Scenario Comparison -->
+                    <div class="card">
+                        <h3 class="card-title">시나리오 비교</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>시나리오</th>
+                                    <th>리소스 배분</th>
+                                    <th>연 수익</th>
+                                    <th>수익 배수</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="background: rgba(212, 168, 67, 0.1);">
+                                    <td><strong>A: Phase 1~2 (권고)</strong></td>
+                                    <td>6,800만원<br><small>(인력 재배분 기준)</small></td>
+                                    <td><strong>14.7억원</strong></td>
+                                    <td><strong style="color: var(--accent-gold);">21.6배</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>B: Phase 1~3 전체</td>
+                                    <td>1.0억원</td>
+                                    <td>15.0억원</td>
+                                    <td>15.0배</td>
+                                </tr>
+                                <tr>
+                                    <td>C: 단계적 (조건부)</td>
+                                    <td>6,800만 → 1.0억</td>
+                                    <td>14.7억 → 15.0억</td>
+                                    <td>21.6배 → 15.0배</td>
+                                </tr>
+                                <tr>
+                                    <td>최소: Phase 1만</td>
+                                    <td>2,400만원</td>
+                                    <td>6.6억원</td>
+                                    <td>27.5배</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: KPI 추적 -->
+            <section id="kpi" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">5. KPI 추적</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <div class="card">
+                        <h3 class="card-title">분기별 KPI 목표</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>KPI</th>
+                                    <th>현재</th>
+                                    <th>Q1 목표</th>
+                                    <th>Q2 목표</th>
+                                    <th>Q3 목표</th>
+                                    <th>Q4 목표</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>웹 매출 비중</td>
+                                    <td>1.2%</td>
+                                    <td>1.5%</td>
+                                    <td>2.0%</td>
+                                    <td>2.5%</td>
+                                    <td>3.0%</td>
+                                </tr>
+                                <tr>
+                                    <td>웹 전환율</td>
+                                    <td>2.0%</td>
+                                    <td>2.5%</td>
+                                    <td>3.0%</td>
+                                    <td>3.5%</td>
+                                    <td>4.0%</td>
+                                </tr>
+                                <tr>
+                                    <td>웹→앱 전환율</td>
+                                    <td>1.1%</td>
+                                    <td>1.1%</td>
+                                    <td>3.0%</td>
+                                    <td>4.0%</td>
+                                    <td>5.0%</td>
+                                </tr>
+                                <tr>
+                                    <td>AI 검색 유입 (주간)</td>
+                                    <td>65명</td>
+                                    <td>100명</td>
+                                    <td>200명</td>
+                                    <td>700명</td>
+                                    <td>1,500명</td>
+                                </tr>
+                                <tr>
+                                    <td>구조화 데이터 (누적)</td>
+                                    <td>0개</td>
+                                    <td>-</td>
+                                    <td>5,000개</td>
+                                    <td>15,000개</td>
+                                    <td>23,000개</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🎯 KPI 설정 근거</summary>
+                        <div class="annotation-content">
+                            <p><strong>AI 검색 유입</strong>: 현재 주 65명(ChatGPT 레퍼럴). AI 레퍼럴 성장률 +357%/년 적용 시, 구조화 데이터 적용 효과를 더하면 Q4 1,500명/주 도달 가능. LLM의 시장 파괴 속도가 예상보다 빠르므로 공격적 목표 설정.</p>
+                            <p><strong>주의</strong>: Frieren 자문에 따르면, 비중(%) KPI보다 <strong>절대금액 KPI</strong>가 올바른 측정 방식. 웹 매출 비중 3%보다 "웹 월 매출 5,000만원" 같은 절대값 목표 권장.</p>
+                        </div>
+                    </details>
+
+                    <div class="card">
+                        <h3 class="card-title">KPI 트렌드 예측</h3>
+                        <div class="chart-container">
+                            <canvas id="kpiTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 6: Kill Switch -->
+            <section id="killswitch" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">6. Kill Switch</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <div class="card">
+                        <h3 class="card-title">중단 조건 및 대안</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>과제</th>
+                                    <th>Kill Switch 조건</th>
+                                    <th>판단 시점</th>
+                                    <th>대안</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>제휴정기 웹 판매</td>
+                                    <td>PoC 기술적 구현 불가</td>
+                                    <td>Q1말</td>
+                                    <td>앱 유도 집중 전환</td>
+                                </tr>
+                                <tr>
+                                    <td>결제 퍼널 최적화</td>
+                                    <td>이탈률 60% 개선 미달</td>
+                                    <td>Q2말</td>
+                                    <td>전면 앱 유도 (옵션 B)</td>
+                                </tr>
+                                <tr>
+                                    <td>GEO 투자 (Phase 3)</td>
+                                    <td>AI 유입 500명/주 미달</td>
+                                    <td>Q4말</td>
+                                    <td>MCP에 집중</td>
+                                </tr>
+                                <tr>
+                                    <td>스마트배너</td>
+                                    <td>전환율 2.5% 미달</td>
+                                    <td>Q3말</td>
+                                    <td>자연스러운 연결로 전환</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🛑 Kill Switch 운영 원칙</summary>
+                        <div class="annotation-content">
+                            <p>Kill Switch는 "실패 시 중단"이 아니라 "학습 후 피벗"을 위한 장치입니다.</p>
+                            <p><strong>Frieren 자문 핵심</strong>: Q1을 "실행 분기"가 아닌 "학습 분기"로 설정. 수요 검증 → Go/No-Go 판단 후 본격 실행.</p>
+                            <p><strong>가장 큰 실패 리스크</strong>: 10가지를 동시에 조금씩 진행하여 모두 중도 포기(확률 35%). 3개 이하에 집중하는 것이 핵심.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Section 7: 경쟁사 포지셔닝 -->
+            <section id="competition" class="section">
+                <div class="section-header" onclick="toggleSection(this)">
+                    <h2 class="section-title">7. 경쟁사 포지셔닝</h2>
+                    <div class="section-toggle">−</div>
+                </div>
+                <div class="section-content">
+                    <div class="card">
+                        <h3 class="card-title">경쟁 분석</h3>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>경쟁사</th>
+                                    <th>독립 웹</th>
+                                    <th>구조화 데이터</th>
+                                    <th>AI 검색 대응</th>
+                                    <th>GEO 위협</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>카카오T</td>
+                                    <td>❌ 없음 (앱 내)</td>
+                                    <td>미확인</td>
+                                    <td>카카오AI 연동 가능</td>
+                                    <td><span class="badge badge-medium">중</span></td>
+                                </tr>
+                                <tr>
+                                    <td>네이버주차</td>
+                                    <td>❌ 없음 (지도 내)</td>
+                                    <td>자체</td>
+                                    <td>자사 AI 우선</td>
+                                    <td><span class="badge badge-critical">상</span></td>
+                                </tr>
+                                <tr>
+                                    <td>티맵</td>
+                                    <td>❌ 없음 (앱 내)</td>
+                                    <td>없음</td>
+                                    <td>미대응</td>
+                                    <td><span class="badge badge-low">낮음</span></td>
+                                </tr>
+                                <tr>
+                                    <td>아이파킹</td>
+                                    <td>⚠️ 있음 (저트래픽)</td>
+                                    <td>부분적</td>
+                                    <td>미확인</td>
+                                    <td><span class="badge badge-low">낮음</span></td>
+                                </tr>
+                                <tr style="background: rgba(212, 168, 67, 0.1);">
+                                    <td><strong>모두의주차장</strong></td>
+                                    <td><strong>✅ 있음 (110K WUV)</strong></td>
+                                    <td><strong>미적용 (기회)</strong></td>
+                                    <td><strong>자연 유입 시작</strong></td>
+                                    <td><strong><span class="badge badge-high">기회</span></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div style="margin-top: 24px; padding: 20px; background: rgba(212, 168, 67, 0.1); border-left: 4px solid var(--accent-gold); border-radius: 8px;">
+                            <strong style="color: var(--accent-gold); font-size: 16px;">핵심 통찰</strong>
+                            <p style="margin-top: 8px; color: var(--text-secondary);">
+                                AI 검색(ChatGPT, Perplexity, Google SGE)이 인용할 수 있는 독립 웹사이트를 보유한 주차 플랫폼은 모두의주차장뿐이다.
+                                2026년 구조화 데이터를 선점하면 GEO 시대의 First Mover Advantage를 확보할 수 있다.
+                            </p>
+                        </div>
+                    </div>
+
+                    <details class="annotation">
+                        <summary>🏆 GEO 경쟁 우위의 구조적 근거</summary>
+                        <div class="annotation-content">
+                            <p><strong>왜 경쟁사가 GEO를 하기 어려운가?</strong></p>
+                            <ul>
+                                <li>카카오T/네이버/티맵: 모두 자사 앱/플랫폼 내에서 주차 기능 제공 → 독립 웹이 없음</li>
+                                <li>AI 검색엔진(ChatGPT, Perplexity, Google SGE)은 <strong>공개 웹 콘텐츠</strong>만 인용 가능</li>
+                                <li>앱 내부의 콘텐츠는 AI가 크롤링/인용할 수 없음</li>
+                                <li>따라서 "AI가 인용할 수 있는 독립 주차 웹사이트"는 현재 모두의주차장이 유일</li>
+                            </ul>
+                            <p style="color:var(--high);"><strong>단, 주의점</strong>: "경쟁사가 안 한다 = 기회"가 아닌, "고객이 원한다 = 기회"가 진짜 증거. GEO 투자 전 실제 AI 검색에서 주차 관련 질문의 빈도와 패턴 검증 필요.</p>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <div class="footer-title">Powered by Sora Orchestration</div>
+                <div>Phase 1: Airi | Phase 2: MeiMei | Phase 3: Novara | Phase 5: Frieren | Visualization: Violet</div>
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        // Toggle Sidebar
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Toggle Section
+        function toggleSection(header) {
+            const content = header.nextElementSibling;
+            header.classList.toggle('collapsed');
+            content.classList.toggle('collapsed');
+        }
+
+        // Smooth Scroll
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                // Update active state
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+
+                // Close mobile menu
+                if (window.innerWidth <= 1024) {
+                    document.getElementById('sidebar').classList.remove('open');
+                }
+            });
+        });
+
+        // Chart.js Default Settings
+        Chart.defaults.color = '#a8b2c0';
+        Chart.defaults.borderColor = '#2d3748';
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+        // 1. Traffic Source Chart (Donut)
+        new Chart(document.getElementById('trafficSourceChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['OpenAPI', '네이버 모바일', '쏘카 제휴', '구글 검색', '직접 유입', '네이버 검색', '기타'],
+                datasets: [{
+                    data: [68.1, 11.3, 4.4, 4.1, 3.4, 2.6, 6.1],
+                    backgroundColor: [
+                        '#ef4444', '#f59e0b', '#10b981', '#3b82f6',
+                        '#8b5cf6', '#ec4899', '#6b7280'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right' },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. BM Comparison Chart
+        new Chart(document.getElementById('bmComparisonChart'), {
+            type: 'bar',
+            data: {
+                labels: ['제휴일반', '공유공공', '공유민간', '제휴정기'],
+                datasets: [
+                    {
+                        label: 'Web',
+                        data: [1798, 198, 7, 0],
+                        backgroundColor: '#d4a843'
+                    },
+                    {
+                        label: 'App',
+                        data: [99094, 30401, 2456, 2404],
+                        backgroundColor: '#4299e1'
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.x.toLocaleString() + '건';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Funnel Chart
+        new Chart(document.getElementById('funnelChart'), {
+            type: 'bar',
+            data: {
+                labels: ['session_start', '주차장상세', '주차장요약', 'payment_start', '주차상품상세',
+                         '입차예정시간', '차량번호', '휴대번호인증', '결제수단선택', '결제완료'],
+                datasets: [{
+                    label: '유저수',
+                    data: [484166, 415171, 89963, 46744, 14366, 10005, 8078, 6095, 5118, 5336],
+                    backgroundColor: function(context) {
+                        const value = context.parsed.y;
+                        if (value > 400000) return '#10b981';
+                        if (value > 100000) return '#3b82f6';
+                        if (value > 10000) return '#f59e0b';
+                        return '#ef4444';
+                    }
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const total = 484166;
+                                const value = context.parsed.x;
+                                const percent = (value / total * 100).toFixed(1);
+                                return value.toLocaleString() + '명 (' + percent + '%)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 1000).toFixed(0) + 'K';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 4. SEO to GEO Chart (Updated with 2028+ column)
+        new Chart(document.getElementById('seoGeoChart'), {
+            type: 'bar',
+            data: {
+                labels: ['현재 (2026)', '미래 (2027~28)', '2028~'],
+                datasets: [
+                    { label: 'OpenAPI', data: [68, 50, 35], backgroundColor: '#ef4444' },
+                    { label: 'AI 검색', data: [0.05, 12.5, 25], backgroundColor: '#d4a843' },
+                    { label: 'OpenAPI 연동', data: [0, 0, 35], backgroundColor: '#f59e0b' },
+                    { label: '네이버 검색', data: [14, 10, 8], backgroundColor: '#10b981' },
+                    { label: '구글 검색', data: [4, 5, 4], backgroundColor: '#3b82f6' },
+                    { label: '쏘카', data: [4, 5, 4], backgroundColor: '#8b5cf6' },
+                    { label: '직접', data: [3, 5, 4], backgroundColor: '#6b7280' },
+                    { label: '기타', data: [6.95, 12.5, 10], backgroundColor: '#4b5563' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: {
+                        stacked: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 5. RICE Score Chart
+        new Chart(document.getElementById('riceChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Airbridge\n트래킹', '제휴정기\n웹판매', '스마트배너\n+딥링크', '지역별\n랜딩페이지',
+                         '구조화\n데이터', '구매자\n식별', '결제퍼널\n최적화', 'AI검색\n15%', 'FAQ\n팩트시트', 'MCP+GEO\n연동'],
+                datasets: [{
+                    label: 'RICE Score',
+                    data: [49500, 46750, 20625, 10000, 6563, 2640, 1540, 1238, 550, 7],
+                    backgroundColor: function(context) {
+                        const value = context.parsed.y;
+                        if (value > 40000) return '#ef4444';
+                        if (value > 10000) return '#f59e0b';
+                        if (value > 1000) return '#10b981';
+                        return '#3b82f6';
+                    }
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'RICE: ' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        type: 'logarithmic',
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString();
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 6. ROI Chart
+        new Chart(document.getElementById('roiChart'), {
+            type: 'bar',
+            data: {
+                labels: ['제휴정기\n판매', '스마트\n배너', '결제\n퍼널', '지역별\n랜딩', '구매자\n식별', '구조화\n데이터', 'FAQ'],
+                datasets: [{
+                    label: 'ROI (%)',
+                    data: [4900, 2713, 2567, 1650, 1567, 838, 150],
+                    backgroundColor: '#d4a843'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'ROI: ' + context.parsed.y.toLocaleString() + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString() + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 7. Effort vs Impact Matrix
+        new Chart(document.getElementById('matrixChart'), {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    {
+                        label: 'Quick Win',
+                        data: [
+                            { x: 4, y: 2.0, label: '제휴정기' },
+                            { x: 3, y: 3.0, label: '구매자식별' },
+                            { x: 3, y: 2.0, label: '결제퍼널' }
+                        ],
+                        backgroundColor: '#ef4444',
+                        pointRadius: 8
+                    },
+                    {
+                        label: 'Build',
+                        data: [
+                            { x: 8, y: 2.0, label: '스마트배너' },
+                            { x: 6, y: 1.0, label: '랜딩페이지' },
+                            { x: 8, y: 1.0, label: '구조화데이터' }
+                        ],
+                        backgroundColor: '#f59e0b',
+                        pointRadius: 8
+                    },
+                    {
+                        label: 'Scale',
+                        data: [
+                            { x: 4, y: 0.5, label: 'FAQ' },
+                            { x: 12, y: 3.0, label: 'MCP' },
+                            { x: 16, y: 2.0, label: 'AI15%' }
+                        ],
+                        backgroundColor: '#10b981',
+                        pointRadius: 8
+                    },
+                    {
+                        label: '인프라',
+                        data: [
+                            { x: 2, y: 1.0, label: 'Airbridge' }
+                        ],
+                        backgroundColor: '#3b82f6',
+                        pointRadius: 8
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const point = context.raw;
+                                return point.label + ' (Effort: ' + point.x + 'w, Impact: ' + point.y + ')';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Effort (person-weeks)' },
+                        min: 0,
+                        max: 18
+                    },
+                    y: {
+                        title: { display: true, text: 'Impact Score' },
+                        min: 0,
+                        max: 3.5
+                    }
+                }
+            }
+        });
+
+        // 8. Investment Waterfall
+        new Chart(document.getElementById('investmentChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Phase 1\n(Q1)', 'Phase 2\n(Q2)', 'Phase 3\n(Q3~Q4)', '총합'],
+                datasets: [{
+                    label: '투자액 (만원)',
+                    data: [2400, 4400, 1600, 6800],
+                    backgroundColor: ['#4299e1', '#4299e1', '#4299e1', '#d4a843']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toLocaleString() + '만원';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString() + '만';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 9. Revenue Waterfall
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'bar',
+            data: {
+                labels: ['제휴정기', '스마트배너\n(간접)', '지역랜딩', '결제퍼널', '구조화데이터', '구매자식별', '총합'],
+                datasets: [{
+                    label: '수익 (억원)',
+                    data: [4.0, 4.5, 2.1, 1.6, 1.5, 1.0, 14.7],
+                    backgroundColor: function(context) {
+                        return context.dataIndex === 6 ? '#d4a843' : '#10b981';
+                    }
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toFixed(1) + '억원';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toFixed(1) + '억';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 10. KPI Trend Chart
+        new Chart(document.getElementById('kpiTrendChart'), {
+            type: 'line',
+            data: {
+                labels: ['현재', 'Q1', 'Q2', 'Q3', 'Q4'],
+                datasets: [
+                    {
+                        label: '웹 매출 비중 (%)',
+                        data: [1.2, 1.5, 2.0, 2.5, 3.0],
+                        borderColor: '#d4a843',
+                        backgroundColor: 'rgba(212, 168, 67, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: '웹 전환율 (%)',
+                        data: [2.0, 2.5, 3.0, 3.5, 4.0],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: '웹→앱 전환율 (%)',
+                        data: [1.1, 1.1, 3.0, 4.0, 5.0],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + '%';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Scroll Spy
+        window.addEventListener('scroll', function() {
+            const sections = document.querySelectorAll('section[id]');
+            const navItems = document.querySelectorAll('.nav-item');
+
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (scrollY >= (sectionTop - 200)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navItems.forEach(item => {
+                item.classList.remove('active');
+                if (item.getAttribute('href') === '#' + current) {
+                    item.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
